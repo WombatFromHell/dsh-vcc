@@ -35,7 +35,6 @@
       - id: persona
         name: '@deepseek-ai/dsh-persona'
         config:
-          suffix: Your working directory is {{cwd}}.
           prefix: >-
             You are a coding agent powered by the {{model}} model.
       - id: agent-instructions
@@ -148,7 +147,6 @@
       - id: persona
         name: '@deepseek-ai/dsh-persona'
         config:
-          suffix: Your working directory is {{cwd}}.
           prefix: >-
             You are a coding agent powered by the {{model}} model.
       - id: agent-instructions
@@ -372,7 +370,6 @@
       - id: persona
         name: '@deepseek-ai/dsh-persona'
         config:
-          suffix: Your working directory is {{cwd}}.
           prefix: >-
             You are a coding agent powered by the {{model}} model.
       - id: agent-instructions
