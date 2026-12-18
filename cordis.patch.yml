@@ -6,6 +6,10 @@
 # swap (compaction-basic disabled, dsh-vcc enabled) inside the preset's
 # `compaction` group, so /vcc, /vcc-recall and the vcc_recall tool are
 # available in EVERY mode; the GUI labels the cordis preset "Creator mode".
+# A restatement replaces the preset's whole plugin list, so it must stay a
+# faithful superset of the shipped preset: a row you omit simply is not
+# mounted (that is how time-context and tool-schedule were lost). Office tools come
+# host-wide from `dsh-office-kit` in 0.3, so presets no longer restate them.
 # The native `delegation` group is dropped from every preset: subagents and workflows are
 # disabled profile-wide (see the profile patch), so no preset mounts them.
 
@@ -38,6 +42,8 @@
         name: '@deepseek-ai/dsh-agent-instructions'
         config:
           maxBytes: 65536
+      - id: time-context
+        name: '@deepseek-ai/dsh-time-context'
       - id: tool-bash
         name: '@deepseek-ai/dsh-tool-bash'
         disabled: !!js process.platform === 'win32'
@@ -52,6 +58,8 @@
           sampleOverCapGlobResults: false
       - id: tool-jobs
         name: '@deepseek-ai/dsh-tool-jobs'
+      - id: tool-schedule
+        name: '@deepseek-ai/dsh-tool-schedule'
       - id: command-goal
         name: '@deepseek-ai/dsh-command-goal'
       - id: tool-goal
@@ -147,6 +155,8 @@
         name: '@deepseek-ai/dsh-agent-instructions'
         config:
           maxBytes: 65536
+      - id: time-context
+        name: '@deepseek-ai/dsh-time-context'
       - id: tool-bash
         name: '@deepseek-ai/dsh-tool-bash'
         disabled: !!js process.platform === 'win32'
@@ -161,6 +171,8 @@
           sampleOverCapGlobResults: false
       - id: tool-jobs
         name: '@deepseek-ai/dsh-tool-jobs'
+      - id: tool-schedule
+        name: '@deepseek-ai/dsh-tool-schedule'
       - id: command-goal
         name: '@deepseek-ai/dsh-command-goal'
       - id: tool-goal
@@ -222,12 +234,12 @@
         config:
           fetch: true
           searchTimeoutMs: 60000
-      # PTC mode swaps the tool executor for the sandboxed program runner, so
+      # PTC mode swaps the tool registry for the sandboxed program runner, so
       # `run_code` is the only directly callable tool and every other tool is
       # reached from inside the program. The base patch disables this row
       # host-wide; the preset row re-enables it in the PTC scope.
-      - id: tool-executor-ptc
-        name: '@deepseek-ai/dsh-tool-executor-ptc'
+      - id: tool-registry-ptc
+        name: '@deepseek-ai/dsh-tool-registry-ptc'
       - id: tool-cordis
         name: '@deepseek-ai/dsh-tool-cordis'
       - id: skill-filesystem
@@ -256,6 +268,8 @@
           prefix: You are a helpful software engineer assistant.
           complete: true
           includeRuntimeContext: false
+      - id: tool-fs
+        name: '@deepseek-ai/dsh-tool-fs'
       - id: persistent-shell
         name: cordis:group
         group: true
@@ -365,6 +379,8 @@
         name: '@deepseek-ai/dsh-agent-instructions'
         config:
           maxBytes: 65536
+      - id: time-context
+        name: '@deepseek-ai/dsh-time-context'
       - id: tool-bash
         name: '@deepseek-ai/dsh-tool-bash'
         disabled: !!js process.platform === 'win32'
@@ -379,6 +395,8 @@
           sampleOverCapGlobResults: false
       - id: tool-jobs
         name: '@deepseek-ai/dsh-tool-jobs'
+      - id: tool-schedule
+        name: '@deepseek-ai/dsh-tool-schedule'
       - id: command-goal
         name: '@deepseek-ai/dsh-command-goal'
       - id: tool-goal
