@@ -1,5 +1,5 @@
 # dsh-vcc overrides of the shipped agent presets (standard, ptc, minimal,
-# cordis). The loader patch dialect keys rows by id in a flat map and the
+# cordis, chat). The loader patch dialect keys rows by id in a flat map and the
 # preset trees repeat the same inner ids (compaction, compaction-basic, ...),
 # so only the last occurrence could be reached — hence one wholesale override
 # per preset row. Each entry restates the shipped declaration with the engine
@@ -469,4 +469,47 @@
       - id: tool-plugin-manager
         name: '@deepseek-ai/dsh-plugin-manager/tools'
         disabled: !!js "!ctx.get('profileContext')"
+
+- id: preset-chat
+  name: '@deepseek-ai/dsh-agent-preset'
+  config:
+    id: chat
+    order: 2
+    plugins:
+      - id: persona
+        name: '@deepseek-ai/dsh-persona'
+        config:
+          prefix: 该助手为DeepSeek，由深度求索公司创造。
+          complete: true
+          includeRuntimeContext: false
+      - id: optional-working-directory-context
+        name: '@deepseek-ai/dsh-working-directory-context'
+        config:
+          required: false
+      - id: latest-reminder
+        name: '@deepseek-ai/dsh-latest-reminder'
+      - id: tool-registry-native
+        name: '@deepseek-ai/dsh-tool-registry-native'
+        config:
+          allow: [web_search, web_fetch]
+      - id: tool-web
+        name: '@deepseek-ai/dsh-tool-web'
+        config:
+          fetch: true
+          searchTimeoutMs: 60000
+      - id: compaction
+        name: cordis:group
+        group: true
+        isolate:
+          compaction: true
+        config:
+          # Same engine swap as the other presets; the chat preset ships no
+          # tool-result-pruner, so the group keeps exactly the shipped rows.
+          - id: compaction-basic
+            name: '@deepseek-ai/dsh-compaction-basic'
+            disabled: true
+          - id: dsh-vcc
+            name: 'dsh-vcc'
+          - id: command-compact
+            name: '@deepseek-ai/dsh-command-compact'
 
