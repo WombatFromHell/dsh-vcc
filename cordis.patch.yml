@@ -20,9 +20,19 @@
 # few lines here. Per-preset tuning still works: declare a `config` on that preset's `dsh-vcc`
 # row and it wins over these defaults. New rows are inserted — a plain `- id:` row only
 # overrides something the base already declares.
+#
+# The compaction groups below carry no `tool-result-pruner` row on purpose: a standalone
+# prune rewrites tool-result surface nodes and invalidates the provider prefix cache from
+# the earliest rewritten node (measured: one 12k-token prune cost a 97k-token re-prefill).
+# dsh-vcc's deterministic summarizer absorbs that pressure instead, vcc_recall restores
+# originals from the event log, and the chat preset already ships without a pruner.
 - insert:
     - id: dsh-vcc-tuning
       name: 'dsh-vcc/lib/tuning-plugin.js'
+      config:
+        # 0.85 -> 0.9: one fewer compaction cold start per cycle; the per-route
+        # headroom band floors identically, so a 128k route's trigger rises 81.6k -> 86.4k.
+        thresholdRatio: 0.9
 
 - id: preset-standard
   name: '@deepseek-ai/dsh-agent-preset'
@@ -89,7 +99,6 @@
         group: true
         isolate:
           compaction: true
-          toolResultPruner: true
         config:
           # dsh-vcc replaces the stock LLM summarizer in this preset: a
           # deterministic, no-LLM compaction engine that derives messages
@@ -103,12 +112,6 @@
             name: 'dsh-vcc'
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
-          - id: tool-result-pruner
-            name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
-            config:
-              thresholdChars: 8192
-              headChars: 4096
-              tailChars: 1024
       - id: tool-ask-user
         name: '@deepseek-ai/dsh-tool-ask-user'
       - id: tool-todo
@@ -201,7 +204,6 @@
         group: true
         isolate:
           compaction: true
-          toolResultPruner: true
         config:
           # dsh-vcc replaces the stock LLM summarizer in this preset: a
           # deterministic, no-LLM compaction engine that derives messages
@@ -215,12 +217,6 @@
             name: 'dsh-vcc'
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
-          - id: tool-result-pruner
-            name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
-            config:
-              thresholdChars: 8192
-              headChars: 4096
-              tailChars: 1024
       - id: tool-ask-user
         name: '@deepseek-ai/dsh-tool-ask-user'
       - id: tool-todo
@@ -343,7 +339,6 @@
         group: true
         isolate:
           compaction: true
-          toolResultPruner: true
         config:
           - id: compaction-basic
             name: '@deepseek-ai/dsh-compaction-basic'
@@ -352,12 +347,6 @@
             name: 'dsh-vcc'
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
-          - id: tool-result-pruner
-            name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
-            config:
-              thresholdChars: 8192
-              headChars: 4096
-              tailChars: 1024
 
 - id: preset-cordis
   name: '@deepseek-ai/dsh-agent-preset'
@@ -424,7 +413,6 @@
         group: true
         isolate:
           compaction: true
-          toolResultPruner: true
         config:
           # dsh-vcc replaces the stock LLM summarizer in this preset: a
           # deterministic, no-LLM compaction engine that derives messages
@@ -438,12 +426,6 @@
             name: 'dsh-vcc'
           - id: command-compact
             name: '@deepseek-ai/dsh-command-compact'
-          - id: tool-result-pruner
-            name: '@deepseek-ai/dsh-compaction-tool-result-pruner'
-            config:
-              thresholdChars: 8192
-              headChars: 4096
-              tailChars: 1024
       - id: tool-ask-user
         name: '@deepseek-ai/dsh-tool-ask-user'
       - id: tool-todo
