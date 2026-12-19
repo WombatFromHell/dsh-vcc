@@ -2,11 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises'
+import { existsSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { headroomFor, routePolicy, engineConfig, DEFAULTS, SUMMARY_CAP } from '../lib/tuning.js'
 
-const run = (cmd, args) => new Promise((resolve) => {
-  const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'] })
+const run = (cmd, args, env) => new Promise((resolve) => {
+  const p = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, ...env } })
   let out = ''
   p.stdout.on('data', (d) => { out += d })
   p.on('exit', () => resolve(out))
@@ -41,12 +42,34 @@ test('row config wins over the tuning defaults and unknown keys never reach the 
   })
 })
 
+/**
+ * Source of the installed compaction-basic bundle. An explicit DSH_PNPM_GLOBAL
+ * store wins; then a pnpm-global install; then the nix-store Electron app,
+ * whose bundle lives inside app.asar and is readable only through the app's
+ * own Electron-as-node (ELECTRON_RUN_AS_NODE).
+ */
+const installedEngineSource = async () => {
+  const stores = process.env.DSH_PNPM_GLOBAL ? [process.env.DSH_PNPM_GLOBAL] : [`${process.env.HOME}/.local/share/pnpm/global`]
+  for (const store of stores) {
+    const engineFile = (await run('find', [store, '-maxdepth', '14', '-name', 'index.js', '-path', '*dsh-compaction-basic*']))
+      .split('\n').find((line) => line.trim() !== '')
+    if (engineFile !== undefined) return readFile(engineFile.trim(), 'utf8')
+  }
+  const internal = 'resources/app.asar/dsh/node_modules/@deepseek-ai/dsh-compaction-basic/lib/index.js'
+  if (existsSync('/nix/store')) {
+    const harnesses = readdirSync('/nix/store').filter((name) => /-deepseek-harness-\d/.test(name)).sort()
+    for (const name of harnesses.reverse()) {
+      const electron = `/nix/store/${name}/deepseek-harness`
+      if (!existsSync(electron) || !existsSync(`/nix/store/${name}/resources/app.asar`)) continue
+      const src = await run(electron, ['-e', `process.stdout.write(require('fs').readFileSync('/nix/store/${name}/${internal}', 'utf8'))`], { ELECTRON_RUN_AS_NODE: '1' })
+      if (src.trim() !== '') return src
+    }
+  }
+  assert.fail(`no installed dsh-compaction-basic found (DSH_PNPM_GLOBAL, ${stores[0]}, or a nix-store deepseek-harness app)`)
+}
+
 test('the installed compaction-basic engine accepts the refreshed config and still rejects the stock default', async () => {
-  const store = process.env.DSH_PNPM_GLOBAL ?? `${process.env.HOME}/.local/share/pnpm/global`
-  const engineFile = (await run('find', [store, '-maxdepth', '14', '-name', 'index.js', '-path', '*dsh-compaction-basic*']))
-    .split('\n').find((line) => line.trim() !== '')
-  assert.ok(engineFile, `no installed dsh-compaction-basic index.js under ${store}`)
-  const src = await readFile(engineFile.trim(), 'utf8')
+  const src = await installedEngineSource()
   const regionStart = src.indexOf('//#region lib/types/config.js')
   const region = src.slice(regionStart, src.indexOf('//#endregion', regionStart + 1))
 
